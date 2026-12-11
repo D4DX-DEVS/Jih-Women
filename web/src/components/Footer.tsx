@@ -9,52 +9,29 @@ import {
 } from 'lucide-react';
 import { useSite } from '../lib/site';
 import { str, tLang } from '../lib/i18n';
-import { OFFICE_ADDRESS, OFFICE_EMAIL, OFFICE_PHONE, telHref } from '../lib/contact';
+import { isExternalUrl } from '../lib/format';
+import type { FooterLink } from '../lib/types';
+import { officeContact, telHref } from '../lib/contact';
 import { Container } from './Primitives';
 
 export default function Footer() {
   const { data, path } = useSite();
   const settings = data?.settings;
-  /* Footer lists only these programmes (names and links still come from the site data) */
-  const FOOTER_PROGRAMS = ['thamheedul-mar-a', 'wes', 'proficia'];
-  /* The footer uses the short name for programmes whose full title is long */
-  const FOOTER_LABELS: Record<string, string> = { wes: 'WES' };
-  const programs = FOOTER_PROGRAMS.map((slug) => (data?.nav.programs ?? []).find((p) => p.slug === slug)).filter(
-    (p): p is NonNullable<typeof p> => Boolean(p)
-  );
-  /* The Programs column: the programmes plus the Aramam and Research Papers publication
-     pages, all as plain links in alphabetical order */
-  const programLinks = [
-    ...(programs.length
-      ? programs.map((program) => ({
-          label: FOOTER_LABELS[program.slug] ?? tLang(program.title, 'en'),
-          to: path(`/programs/${program.slug}`),
-        }))
-      : [{ label: str('programs', 'en'), to: path('/programs') }]),
-    { label: str('aramam', 'en'), to: path('/aramam') },
-    { label: str('researchPapers', 'en'), to: path('/research-papers') },
-  ]
-    .filter((l) => l.label)
-    .sort((a, b) => a.label.localeCompare(b.label, 'en'));
-  /* The footer shows the office address with "Hira Centre, P. B No: 833" on one line */
-  const footerAddress = OFFICE_ADDRESS.replace(/Hira Centre,\s*\n\s*/, 'Hira Centre, ');
+  /* Contact details and link columns are edited in the admin (Site Settings → Footer) */
+  const footer = settings?.footer;
+  const { phone, email, address: footerAddress } = officeContact(settings);
+  const usable = (links: FooterLink[] | undefined) => (links ?? []).filter((l) => l.label && l.url);
+  const quickLinks = usable(footer?.quickLinks);
+  const programLinks = usable(footer?.programLinks);
 
   const socials = [
     { href: settings?.social?.facebook, Icon: Facebook, label: 'Facebook' },
     { href: settings?.social?.instagram, Icon: Instagram, label: 'Instagram' },
     { href: settings?.social?.youtube, Icon: Youtube, label: 'YouTube' },
-    { href: `mailto:${OFFICE_EMAIL}`, Icon: Mail, label: 'Email' },
+    { href: email ? `mailto:${email}` : '', Icon: Mail, label: 'Email' },
   ].filter((x) => Boolean(x.href));
 
   /* Footer is always shown in English, independent of the site's ML/EN toggle. */
-  const quickLinks = [
-    { label: str('aboutUs', 'en'), to: path('/who-we-are') },
-    { label: str('news', 'en'), to: path('/media/news') },
-    { label: str('publications', 'en'), to: path('/publications') },
-    { label: str('leaders', 'en'), to: path('/leaders') },
-    { label: str('contact', 'en'), to: path('/contact') },
-  ];
-
   const siteName = tLang(settings?.siteName, 'en') || str('footerOrgFull', 'en');
   /* Malayalam mark from CMS; English uses the same English wordmark as the header */
   const brandLogo = '/logo.png';
@@ -117,43 +94,49 @@ export default function Footer() {
             )}
           </div>
 
-          <FooterColumn title={str('quickLinks', 'en')} className="hidden md:block">
-            {quickLinks.map((l) => (
-              <li key={l.to}>
-                <Link to={l.to} className="inline-block -my-1.5 py-1.5 transition hover:text-magenta-300">
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </FooterColumn>
+          {quickLinks.length > 0 && (
+            <FooterColumn title={str('quickLinks', 'en')} className="hidden md:block">
+              {quickLinks.map((l, i) => (
+                <li key={i}>
+                  <FooterLinkItem link={l} path={path} />
+                </li>
+              ))}
+            </FooterColumn>
+          )}
 
-          <FooterColumn title={str('programs', 'en')} className="hidden md:block">
-            {programLinks.map((l) => (
-              <li key={l.to}>
-                <Link to={l.to} className="inline-block -my-1.5 py-1.5 transition hover:text-magenta-300">
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </FooterColumn>
+          {programLinks.length > 0 && (
+            <FooterColumn title={str('programs', 'en')} className="hidden md:block">
+              {programLinks.map((l, i) => (
+                <li key={i}>
+                  <FooterLinkItem link={l} path={path} />
+                </li>
+              ))}
+            </FooterColumn>
+          )}
 
           <FooterColumn title={str('contact', 'en')} className="hidden md:col-span-1 md:block">
-            <li className="flex gap-3">
-              <Phone size={15} className="mt-1 shrink-0 text-magenta-300" />
-              <a href={telHref(OFFICE_PHONE)} className="inline-block -my-1.5 py-1.5 transition hover:text-magenta-300">
-                {OFFICE_PHONE}
-              </a>
-            </li>
-            <li className="flex gap-3">
-              <Mail size={15} className="mt-1 shrink-0 text-magenta-300" />
-              <a href={`mailto:${OFFICE_EMAIL}`} className="inline-block -my-1.5 py-1.5 break-all transition hover:text-magenta-300">
-                {OFFICE_EMAIL}
-              </a>
-            </li>
-            <li className="flex gap-3">
-              <MapPin size={15} className="mt-1 shrink-0 text-magenta-300" />
-              <span className="whitespace-pre-line leading-relaxed">{footerAddress}</span>
-            </li>
+            {phone && (
+              <li className="flex gap-3">
+                <Phone size={15} className="mt-1 shrink-0 text-magenta-300" />
+                <a href={telHref(phone)} className="inline-block -my-1.5 py-1.5 transition hover:text-magenta-300">
+                  {phone}
+                </a>
+              </li>
+            )}
+            {email && (
+              <li className="flex gap-3">
+                <Mail size={15} className="mt-1 shrink-0 text-magenta-300" />
+                <a href={`mailto:${email}`} className="inline-block -my-1.5 py-1.5 break-all transition hover:text-magenta-300">
+                  {email}
+                </a>
+              </li>
+            )}
+            {footerAddress && (
+              <li className="flex gap-3">
+                <MapPin size={15} className="mt-1 shrink-0 text-magenta-300" />
+                <span className="whitespace-pre-line leading-relaxed">{footerAddress}</span>
+              </li>
+            )}
           </FooterColumn>
 
         </div>
@@ -213,6 +196,21 @@ function StackedLogo({ src }: { src: string }) {
       <span className="block w-7 md:w-10" style={logoCrop(src, LOGO_MARK)} />
       <span className="block w-32 md:w-44" style={logoCrop(src, LOGO_TEXT)} />
     </span>
+  );
+}
+
+const FOOTER_LINK_CLASS = 'inline-block -my-1.5 py-1.5 transition hover:text-magenta-300';
+
+/** A footer link: a full URL opens in a new tab, a site path gets the language prefix */
+function FooterLinkItem({ link, path }: { link: FooterLink; path: (to: string) => string }) {
+  return isExternalUrl(link.url) ? (
+    <a href={link.url} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS}>
+      {link.label}
+    </a>
+  ) : (
+    <Link to={path(link.url)} className={FOOTER_LINK_CLASS}>
+      {link.label}
+    </Link>
   );
 }
 

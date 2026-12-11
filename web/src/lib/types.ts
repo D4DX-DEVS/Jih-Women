@@ -2,6 +2,9 @@ export type Lang = 'ml' | 'en';
 
 export type Localized = { ml: string; en: string };
 
+/** A link in a footer column: a site path (/aramam) or a full URL */
+export type FooterLink = { label: string; url: string };
+
 export type Attachment = {
   title: Localized;
   url: string;
@@ -67,6 +70,13 @@ export type SiteSettings = {
     twitter: string;
   };
   footerNote: Localized;
+  footer?: {
+    phone: string;
+    email: string;
+    address: string;
+    quickLinks: FooterLink[];
+    programLinks: FooterLink[];
+  };
   sections: {
     slider: boolean;
     campaigns: boolean;

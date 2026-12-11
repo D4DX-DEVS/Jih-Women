@@ -46,6 +46,54 @@ const sectionContentSchema = new mongoose.Schema(
   { _id: false }
 );
 
+/** One link in a footer column: a site path (/aramam) or a full URL */
+const footerLinkSchema = new mongoose.Schema(
+  {
+    label: { type: String, trim: true, maxlength: 120, default: '' },
+    url: { type: String, trim: true, default: '' },
+  },
+  { _id: false }
+);
+
+/**
+ * The public site's footer (shown in English only). The defaults are the footer as it
+ * was before it became editable, so an existing site keeps its footer until an admin
+ * changes it. An empty link list hides that column.
+ */
+const footerSchema = new mongoose.Schema(
+  {
+    phone: { type: String, trim: true, default: '+91 9037406335' },
+    email: { type: String, trim: true, lowercase: true, default: 'jihwomenkerala@gmail.com' },
+    address: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "JIH Women's Wing Kerala\nHira Centre, P. B No: 833\nMavoor Road, Near RP Mall\nCalicut 4 - 673004",
+    },
+    quickLinks: {
+      type: [footerLinkSchema],
+      default: () => [
+        { label: 'About Us', url: '/who-we-are' },
+        { label: 'News', url: '/media/news' },
+        { label: 'Publications', url: '/publications' },
+        { label: 'Leaders', url: '/leaders' },
+        { label: 'Contact Us', url: '/contact' },
+      ],
+    },
+    programLinks: {
+      type: [footerLinkSchema],
+      default: () => [
+        { label: 'Aramam', url: '/aramam' },
+        { label: 'Profisia', url: '/programs/proficia' },
+        { label: 'Research Papers', url: '/research-papers' },
+        { label: 'Thamheedul Mara', url: '/programs/thamheedul-mar-a' },
+        { label: 'WES', url: '/programs/wes' },
+      ],
+    },
+  },
+  { _id: false }
+);
+
 const keyedSchema = (keys, schema) =>
   new mongoose.Schema(
     Object.fromEntries(keys.map((key) => [key, { type: schema, default: () => ({}) }])),
@@ -78,6 +126,9 @@ const siteSettingSchema = new mongoose.Schema(
     social: { type: socialSchema, default: () => ({}) },
 
     footerNote: localized({ maxlength: 1000 }),
+
+    // Footer contact details and its Quick Links / Programs columns
+    footer: { type: footerSchema, default: () => ({}) },
 
     // Page titles and section headings shown on the public site; keys live in
     // utils/siteContent.js. Empty values fall back to the site's built-in text.

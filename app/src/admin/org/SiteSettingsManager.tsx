@@ -99,6 +99,41 @@ const CONTACT_FIELDS: FieldDef[] = [
   { kind: 'localized', path: 'workingHours', label: 'Working hours', multiline: true, rows: 2 },
 ];
 
+/** One link row in a footer column */
+const footerLinkList = (path: string, label: string, hint: string): FieldDef => ({
+  kind: 'object-list',
+  path,
+  label,
+  addLabel: 'Add link',
+  hint,
+  sortable: true,
+  blank: () => ({ label: '', url: '' }),
+  fields: [
+    { kind: 'row', fields: [
+      { kind: 'text', path: 'label', label: 'Label', required: true },
+      { kind: 'link', path: 'url', label: 'Opens', emptyLabel: 'Choose a page…' },
+    ] },
+  ],
+});
+
+const FOOTER_FIELDS: FieldDef[] = [
+  { kind: 'row', fields: [
+    { kind: 'text', path: 'footer.phone', label: 'Phone' },
+    { kind: 'text', path: 'footer.email', label: 'Email' },
+  ] },
+  { kind: 'text', path: 'footer.address', label: 'Address', rows: 4, hint: 'Each line shows on its own line.' },
+  footerLinkList(
+    'footer.quickLinks',
+    'Quick Links',
+    'Shown in this order. Remove every link to hide the column.'
+  ),
+  footerLinkList(
+    'footer.programLinks',
+    'Programs',
+    'Shown in this order. Remove every link to hide the column.'
+  ),
+];
+
 const SOCIAL_FIELDS: FieldDef[] = [
   { kind: 'row', fields: [
     { kind: 'text', path: 'social.facebook', label: 'Facebook' },
@@ -261,6 +296,13 @@ export default function SiteSettingsManager({ view = 'settings', token, onToast,
 
       <SectionCard title="Contact">
         <div className="space-y-5">{CONTACT_FIELDS.map((f, i) => renderField(f, ctx, `ct-${i}`))}</div>
+      </SectionCard>
+
+      <SectionCard
+        title="Footer"
+        description="The link columns at the bottom of every page, and the office phone, email and address shown there and on the Contact page (the phone is also the WhatsApp number). Always shown in English."
+      >
+        <div className="space-y-5">{FOOTER_FIELDS.map((f, i) => renderField(f, ctx, `ft-${i}`))}</div>
       </SectionCard>
 
       <SectionCard title="Social media">

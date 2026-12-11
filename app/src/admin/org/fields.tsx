@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import {
   AssetPicker,
   AttachmentEditor,
@@ -38,7 +39,7 @@ export type FieldDef = FieldConditions & (
       onlyLang?: 'ml' | 'en';
     }
   | { kind: 'rich'; path: string; label: string; hint?: string; sections?: false }
-  | { kind: 'text'; path: string; label: string; placeholder?: string; hint?: string; required?: boolean }
+  | { kind: 'text'; path: string; label: string; placeholder?: string; hint?: string; required?: boolean; rows?: number }
   | { kind: 'link'; path: string; label: string; emptyLabel: string; hint?: string }
   | { kind: 'number'; path: string; label: string; hint?: string; required?: boolean }
   | { kind: 'date'; path: string; label: string; hint?: string; required?: boolean }
@@ -69,6 +70,8 @@ export type FieldDef = FieldConditions & (
       blank: () => Doc;
       fields: FieldDef[];
       hint?: string;
+      /** Rows get move up / move down buttons; the list order is the stored order */
+      sortable?: boolean;
     }
   | { kind: 'row'; fields: FieldDef[] }
   | { kind: 'heading'; label: string; hint?: string }
@@ -238,12 +241,22 @@ export function renderField(def: FieldDef, ctx: FieldContext, key: string | numb
     case 'text':
       return (
         <Field key={key} label={def.label} required={required} hint={def.hint}>
-          <input
-            className="input"
-            placeholder={def.placeholder}
-            value={(getPath(doc, def.path) as string) ?? ''}
-            onChange={(e) => set(def.path, e.target.value)}
-          />
+          {def.rows ? (
+            <textarea
+              className="input"
+              rows={def.rows}
+              placeholder={def.placeholder}
+              value={(getPath(doc, def.path) as string) ?? ''}
+              onChange={(e) => set(def.path, e.target.value)}
+            />
+          ) : (
+            <input
+              className="input"
+              placeholder={def.placeholder}
+              value={(getPath(doc, def.path) as string) ?? ''}
+              onChange={(e) => set(def.path, e.target.value)}
+            />
+          )}
         </Field>
       );
 
@@ -426,21 +439,52 @@ export function renderField(def: FieldDef, ctx: FieldContext, key: string | numb
     case 'object-list': {
       const rows = ((getPath(doc, def.path) as Doc[]) ?? []) as Doc[];
       const replace = (next: Doc[]) => set(def.path, next);
+      const move = (from: number, to: number) => {
+        const next = [...rows];
+        next.splice(to, 0, ...next.splice(from, 1));
+        replace(next);
+      };
 
       return (
         <Field key={key} label={`${def.label} (${rows.length})`} required={required} hint={def.hint}>
           <div className="space-y-3">
             {rows.map((row, i) => (
               <div key={i} className="rounded-xl border border-black/10 bg-white/60 p-4 relative">
-                <button
-                  type="button"
-                  onClick={() => replace(rows.filter((_, idx) => idx !== i))}
-                  className="absolute top-2 right-3 text-foreground/30 hover:text-red-500 text-xl leading-none"
-                  aria-label="Remove"
-                >
-                  &times;
-                </button>
-                <div className="space-y-3 pr-6">
+                <div className="absolute top-2 right-3 flex items-center gap-1">
+                  {def.sortable && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => move(i, i - 1)}
+                        disabled={i === 0}
+                        className="p-0.5 text-foreground/40 hover:text-foreground disabled:opacity-25 disabled:hover:text-foreground/40"
+                        aria-label="Move up"
+                        title="Move up"
+                      >
+                        <ChevronUp size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(i, i + 1)}
+                        disabled={i === rows.length - 1}
+                        className="p-0.5 text-foreground/40 hover:text-foreground disabled:opacity-25 disabled:hover:text-foreground/40"
+                        aria-label="Move down"
+                        title="Move down"
+                      >
+                        <ChevronDown size={16} />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => replace(rows.filter((_, idx) => idx !== i))}
+                    className="ml-1 text-foreground/30 hover:text-red-500 text-xl leading-none"
+                    aria-label="Remove"
+                  >
+                    &times;
+                  </button>
+                </div>
+                <div className={`space-y-3 ${def.sortable ? 'pr-20' : 'pr-6'}`}>
                   {def.fields.map((f, fi) =>
                     renderField(
                       f,
