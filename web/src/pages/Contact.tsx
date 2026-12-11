@@ -3,7 +3,7 @@ import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { apiPost } from '../lib/api';
 import { useSite } from '../lib/site';
 import { whatsappHref } from '../lib/format';
-import { OFFICE_ADDRESS, OFFICE_EMAIL, OFFICE_PHONE, telHref } from '../lib/contact';
+import { officeContact, telHref } from '../lib/contact';
 import {
   Button,
   Container,
@@ -35,12 +35,14 @@ export default function Contact() {
     }
   };
 
+  /* The same office details as the footer (admin: Site Settings → Footer); WhatsApp uses the phone */
+  const office = officeContact(settings);
   const details = [
-    { Icon: MapPin, label: 'Office Address', value: OFFICE_ADDRESS, href: '' },
-    { Icon: Phone, label: 'Phone', value: OFFICE_PHONE, href: telHref(OFFICE_PHONE) },
-    { Icon: MessageCircle, label: 'WhatsApp', value: OFFICE_PHONE, href: whatsappHref(OFFICE_PHONE) },
-    { Icon: Mail, label: 'Email', value: OFFICE_EMAIL, href: `mailto:${OFFICE_EMAIL}` },
-  ];
+    { Icon: MapPin, label: 'Office Address', value: office.address, href: '' },
+    { Icon: Phone, label: 'Phone', value: office.phone, href: telHref(office.phone) },
+    { Icon: MessageCircle, label: 'WhatsApp', value: office.phone, href: whatsappHref(office.phone) },
+    { Icon: Mail, label: 'Email', value: office.email, href: `mailto:${office.email}` },
+  ].filter((d) => d.value);
 
   const field = (
     key: keyof typeof EMPTY,
