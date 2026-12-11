@@ -668,15 +668,69 @@ export const EVENTS: CollectionConfig = {
   ],
 };
 
+export const PRESS_RELEASES: CollectionConfig = {
+  key: 'press-releases',
+  endpoint: '/api/admin/cms/press-releases',
+  label: 'Press Releases',
+  noun: 'press releases',
+  singular: 'Press release',
+  description:
+    'Newspaper cuttings shown on the Press Releases page, newest first. Hide one with its Published switch, or delete it to remove it for good.',
+  editable: ['title', 'image'],
+  modalSize: 'md',
+  columns: [
+    {
+      label: 'Cutting',
+      className: 'w-[96px]',
+      render: (row) => {
+        const src = row.image as string | undefined;
+        return src ? (
+          <span className="flex h-14 w-11 items-center justify-center rounded-lg border border-[#e6e8f0] bg-white p-0.5">
+            <img src={src} alt="" className="h-auto max-h-full w-auto max-w-full object-contain" />
+          </span>
+        ) : (
+          <div className="grid h-14 w-11 place-items-center rounded-lg border border-dashed border-[#d3d7e4] text-[9px] text-foreground/30">
+            —
+          </div>
+        );
+      },
+    },
+    loc('title', 'Title'),
+    date('createdAt', 'Added'),
+  ],
+  blank: () => ({
+    title: emptyLocalized(),
+    image: '',
+  }),
+  fields: [
+    {
+      kind: 'asset',
+      path: 'image',
+      label: 'News cutting',
+      folder: 'press',
+      fit: 'poster',
+      required: true,
+      accept: 'image/jpeg,image/png,image/webp',
+      hint: 'JPG, PNG or WebP. To replace a cutting, upload a new image here and save.',
+      recommend: 'A clear scan or photo, at least 1200px on the long edge, cropped close to the cutting. Shown whole, never cropped.',
+    },
+    {
+      kind: 'localized',
+      path: 'title',
+      label: 'Title',
+      hint: 'Optional. Shown under the cutting and used as its alternative text. Leave it empty and the cutting is shown without a title.',
+    },
+  ],
+};
+
 export const MEDIA_POSTS: CollectionConfig = {
   key: 'media-posts',
   endpoint: '/api/admin/cms/media-posts',
   label: 'News & Statements',
   singular: 'Post',
-  description: 'News, press releases, statements, interviews and speeches.',
+  description: 'News, statements, interviews and speeches.',
   filters: [{ param: 'type', label: 'Type', options: [
     { value: 'news', label: 'News' },
-    { value: 'press-release', label: 'Press release' },
     { value: 'statement', label: 'Statement' },
     { value: 'interview', label: 'Interview' },
     { value: 'speech', label: 'Speech' },
@@ -703,7 +757,6 @@ export const MEDIA_POSTS: CollectionConfig = {
     { kind: 'row', fields: [
       { kind: 'select', path: 'type', label: 'Type', required: true, options: [
         { value: 'news', label: 'News' },
-        { value: 'press-release', label: 'Press release' },
         { value: 'statement', label: 'Statement' },
         { value: 'interview', label: 'Interview' },
         { value: 'speech', label: 'Speech' },
@@ -1029,6 +1082,7 @@ export const ORG_COLLECTIONS: CollectionConfig[] = [
   LEADERS,
   EVENTS,
   MEDIA_POSTS,
+  PRESS_RELEASES,
   VIDEOS,
   PUBLICATIONS,
   ALBUMS,

@@ -25,13 +25,14 @@ import {
   AlbumCard,
   DownloadRow,
   GalleryGrid,
+  Lightbox,
   PostCard,
   VideoCard,
   VideoPlayerModal,
 } from '../components/Cards';
 import { useViewMode } from '../lib/view';
 import NotFound from './NotFound';
-import type { Album, DownloadItem, MediaPost, MediaPostType, Paged, VideoItem } from '../lib/types';
+import type { Album, DownloadItem, MediaPost, MediaPostType, Paged, PressRelease, VideoItem } from '../lib/types';
 
 const POST_TYPES: { type: MediaPostType; key: string }[] = [
   { type: 'news', key: 'news' },
@@ -101,6 +102,74 @@ export function MediaList() {
         </Container>
       </Section>
     </>
+  );
+}
+
+/* ---------------- press releases ---------------- */
+
+/**
+ * The Press Releases page: newspaper cuttings shown whole with their titles, newest
+ * first. A click opens the cutting full size in the lightbox, where the arrows step
+ * through the rest of the page.
+ */
+export function PressReleaseList() {
+  const { lang, pageTitle } = useSite();
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState<number | null>(null);
+  const { data, loading, error, reload } = useApi<Paged<PressRelease>>(
+    `/api/site/press-releases?page=${page}&limit=12`
+  );
+  const items = data?.items ?? [];
+
+  return (
+    <Section tone="mist">
+      <Container>
+        <MediaHeading title={pageTitle('pressReleases')} />
+        {loading ? (
+          <ListSkeleton />
+        ) : error ? (
+          <ErrorState message={error} onRetry={reload} />
+        ) : !items.length ? (
+          <EmptyState />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-4">
+              {items.map((item, i) => {
+                const title = t(item.title, lang);
+                return (
+                  <button
+                    key={item._id}
+                    type="button"
+                    onClick={() => setOpen(i)}
+                    className="card-hover group flex min-w-0 flex-col overflow-hidden rounded-xl border border-plum-100 bg-white text-start shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta-500 sm:rounded-2xl"
+                  >
+                    <span className="grid aspect-[3/4] w-full place-items-center border-b border-plum-100/80 bg-white p-2 sm:p-3">
+                      <img src={item.image} alt={title} loading="lazy" className="max-h-full max-w-full object-contain" />
+                    </span>
+                    {title && (
+                      <span className="block px-2.5 py-2 sm:px-4 sm:py-3">
+                        <span className="line-clamp-3 type-body-sm font-semibold leading-snug text-plum-800 max-sm:type-caption [overflow-wrap:anywhere]">
+                          {title}
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <Pagination page={data!.page} pages={data!.pages} onPage={setPage} />
+            {open !== null && (
+              <Lightbox
+                items={items.map((item) => ({ url: item.image, thumbnailUrl: item.image, caption: item.title, kind: 'image' as const }))}
+                index={open}
+                onClose={() => setOpen(null)}
+                onIndex={setOpen}
+              />
+            )}
+          </>
+        )}
+      </Container>
+    </Section>
   );
 }
 

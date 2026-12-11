@@ -275,6 +275,14 @@ export type OrgEvent = {
   featured: boolean;
 };
 
+/** A press release: a newspaper cutting and its title */
+export type PressRelease = {
+  _id: string;
+  title: Localized;
+  image: string;
+  createdAt: string;
+};
+
 export type MediaPostType = 'news' | 'press-release' | 'statement' | 'interview' | 'speech';
 
 export type MediaPost = {
