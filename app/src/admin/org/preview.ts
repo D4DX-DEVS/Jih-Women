@@ -44,6 +44,7 @@ const SECTION_PATH: Record<string, string | null> = {
   events: '/events',
   'event-rsvps': '/events',
   'media-posts': '/media/news',
+  'press-releases': '/media/press-release',
   videos: '/media/videos',
   albums: '/media/gallery',
   downloads: '/media/downloads',

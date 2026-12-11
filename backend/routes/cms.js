@@ -18,6 +18,7 @@ const Leader = require('../models/Leader');
 const OrgEvent = require('../models/OrgEvent');
 const EventRegistration = require('../models/EventRegistration');
 const MediaPost = require('../models/MediaPost');
+const PressRelease = require('../models/PressRelease');
 const VideoItem = require('../models/VideoItem');
 const Publication = require('../models/Publication');
 const Album = require('../models/Album');
@@ -425,6 +426,18 @@ router.post('/videos/import-channel', async (req, res) => {
 });
 
 router.use(
+  '/press-releases',
+  buildCrud({
+    Model: PressRelease,
+    name: 'Press release',
+    searchPaths: ['title.ml', 'title.en'],
+    filters: ['published'],
+    sort: { createdAt: -1 },
+    writable: ['title', 'image', 'published'],
+  })
+);
+
+router.use(
   '/videos',
   buildCrud({
     Model: VideoItem,
@@ -600,7 +613,7 @@ router.get('/stats', async (_req, res) => {
   try {
     const [
       sliders, campaigns, pages, departments, programs, leaders,
-      events, upcomingEvents, mediaPosts, videos, publications,
+      events, upcomingEvents, mediaPosts, pressReleases, videos, publications,
       albums, downloads, links, unreadMessages, eventRsvps,
       focusAreas, subscribers,
     ] = await Promise.all([
@@ -613,6 +626,7 @@ router.get('/stats', async (_req, res) => {
       OrgEvent.countDocuments(),
       OrgEvent.countDocuments({ startDate: { $gte: new Date() }, published: true }),
       MediaPost.countDocuments(),
+      PressRelease.countDocuments(),
       VideoItem.countDocuments(),
       Publication.countDocuments(),
       Album.countDocuments(),
@@ -626,7 +640,7 @@ router.get('/stats', async (_req, res) => {
 
     return res.json({
       sliders, campaigns, pages, departments, programs, leaders,
-      events, upcomingEvents, mediaPosts, videos, publications,
+      events, upcomingEvents, mediaPosts, pressReleases, videos, publications,
       albums, downloads, links, unreadMessages, eventRsvps,
       focusAreas, subscribers,
     });

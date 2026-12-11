@@ -12,6 +12,7 @@ import {
   DownloadsPage,
   MediaDetail,
   MediaList,
+  PressReleaseList,
   VideosPage,
 } from './pages/Media';
 import { PublicationDetail, PublicationsIndex } from './pages/Publications';
@@ -57,6 +58,7 @@ const pages = (
     <Route path="media/gallery/:slug" element={<AlbumDetail />} />
     <Route path="media/downloads" element={<DownloadsPage />} />
     <Route path="media/posters" element={<EventsIndex />} />
+    <Route path="media/press-release" element={<PressReleaseList />} />
     <Route path="media/:type" element={<MediaList />} />
     <Route path="media/:type/:slug" element={<MediaDetail />} />
 

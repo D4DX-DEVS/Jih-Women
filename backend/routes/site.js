@@ -13,6 +13,7 @@ const OrgEvent = require('../models/OrgEvent');
 const EventRegistration = require('../models/EventRegistration');
 const MediaPost = require('../models/MediaPost');
 const { MEDIA_POST_TYPES } = require('../models/MediaPost');
+const PressRelease = require('../models/PressRelease');
 const VideoItem = require('../models/VideoItem');
 const Publication = require('../models/Publication');
 const Album = require('../models/Album');
@@ -403,6 +404,21 @@ router.get('/media', async (req, res) => {
     return res.json({ items, total, page, limit, pages: Math.ceil(total / limit) || 1 });
   } catch (err) {
     return fail(res, err, 'We could not load these posts. Please try again.');
+  }
+});
+
+// Press releases: newspaper cuttings with a title, newest first
+router.get('/press-releases', async (req, res) => {
+  try {
+    const { page, limit, skip } = paging(req);
+    const [items, total] = await Promise.all([
+      PressRelease.find(PUBLISHED).select('title image createdAt').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      PressRelease.countDocuments(PUBLISHED),
+    ]);
+
+    return res.json({ items, total, page, limit, pages: Math.ceil(total / limit) || 1 });
+  } catch (err) {
+    return fail(res, err, 'We could not load the press releases. Please try again.');
   }
 });
 

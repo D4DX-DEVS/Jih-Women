@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
-import { CalendarDays, Download, ExternalLink as ExternalLinkIcon, Images } from 'lucide-react';
+import { CalendarDays, Download, ExternalLink as ExternalLinkIcon, Images, Maximize2 } from 'lucide-react';
 import { useApi } from '../lib/api';
 import { useSite } from '../lib/site';
 import { t } from '../lib/i18n';
@@ -25,13 +25,14 @@ import {
   AlbumCard,
   DownloadRow,
   GalleryGrid,
+  Lightbox,
   PostCard,
   VideoCard,
   VideoPlayerModal,
 } from '../components/Cards';
 import { useViewMode } from '../lib/view';
 import NotFound from './NotFound';
-import type { Album, DownloadItem, MediaPost, MediaPostType, Paged, VideoItem } from '../lib/types';
+import type { Album, DownloadItem, MediaPost, MediaPostType, Paged, PressRelease, VideoItem } from '../lib/types';
 
 const POST_TYPES: { type: MediaPostType; key: string }[] = [
   { type: 'news', key: 'news' },
@@ -101,6 +102,114 @@ export function MediaList() {
         </Container>
       </Section>
     </>
+  );
+}
+
+/* ---------------- press releases ---------------- */
+
+/** Masonry columns for the press release gallery: 2 on phones, 3 from md, 4 from lg */
+const MASONRY_QUERIES = ['(min-width: 1024px)', '(min-width: 768px)'];
+const masonryColumns = () =>
+  typeof window === 'undefined' || !window.matchMedia
+    ? 2
+    : window.matchMedia(MASONRY_QUERIES[0]).matches
+      ? 4
+      : window.matchMedia(MASONRY_QUERIES[1]).matches
+        ? 3
+        : 2;
+
+function useMasonryColumns() {
+  const [columns, setColumns] = useState(masonryColumns);
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const lists = MASONRY_QUERIES.map((q) => window.matchMedia(q));
+    const update = () => setColumns(masonryColumns());
+    lists.forEach((mq) => mq.addEventListener('change', update));
+    return () => lists.forEach((mq) => mq.removeEventListener('change', update));
+  }, []);
+  return columns;
+}
+
+/**
+ * The Press Releases page: a masonry gallery of newspaper cuttings, each at its own
+ * height with its title (if any) beneath. Items are dealt across the columns in turn, so
+ * the newest read left to right along the top. A click opens the cutting full size in
+ * the lightbox, where the arrows step through the rest of the page.
+ */
+export function PressReleaseList() {
+  const { lang, pageTitle } = useSite();
+  const [page, setPage] = useState(1);
+  const [open, setOpen] = useState<number | null>(null);
+  const columns = useMasonryColumns();
+  const { data, loading, error, reload } = useApi<Paged<PressRelease>>(
+    `/api/site/press-releases?page=${page}&limit=24`
+  );
+  const items = data?.items ?? [];
+  const stacks = Array.from({ length: columns }, (_, c) =>
+    items.map((item, i) => ({ item, i })).filter(({ i }) => i % columns === c)
+  );
+
+  return (
+    <Section tone="mist">
+      <Container>
+        <MediaHeading title={pageTitle('pressReleases')} />
+        {loading ? (
+          <ListSkeleton />
+        ) : error ? (
+          <ErrorState message={error} onRetry={reload} />
+        ) : !items.length ? (
+          <EmptyState />
+        ) : (
+          <>
+            <div className="flex items-start gap-2.5 sm:gap-5">
+              {stacks.map((stack, c) => (
+                <div key={c} className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-5">
+                  {stack.map(({ item, i }) => {
+                    const title = t(item.title, lang);
+                    return (
+                      <button
+                        key={item._id}
+                        type="button"
+                        onClick={() => setOpen(i)}
+                        className="card-hover group block w-full overflow-hidden rounded-xl border border-plum-100 bg-white p-1.5 text-start shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta-500 sm:rounded-2xl sm:p-2"
+                      >
+                        <span className="relative block overflow-hidden rounded-lg bg-mist-deep sm:rounded-xl">
+                          <img
+                            src={item.image}
+                            alt={title}
+                            loading="lazy"
+                            className="block h-auto min-h-24 w-full transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                          <span className="pointer-events-none absolute end-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-ink/55 text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                            <Maximize2 size={14} />
+                          </span>
+                        </span>
+                        {title && (
+                          <span className="block px-1 pb-0.5 pt-2 sm:px-2 sm:pb-1 sm:pt-2.5">
+                            <span className="line-clamp-3 type-body-sm font-semibold leading-snug text-plum-800 max-sm:type-caption [overflow-wrap:anywhere]">
+                              {title}
+                            </span>
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+            <Pagination page={data!.page} pages={data!.pages} onPage={setPage} />
+            {open !== null && (
+              <Lightbox
+                items={items.map((item) => ({ url: item.image, thumbnailUrl: item.image, caption: item.title, kind: 'image' as const }))}
+                index={open}
+                onClose={() => setOpen(null)}
+                onIndex={setOpen}
+              />
+            )}
+          </>
+        )}
+      </Container>
+    </Section>
   );
 }
 
