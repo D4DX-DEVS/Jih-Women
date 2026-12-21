@@ -335,16 +335,17 @@ export const PROGRAMS: CollectionConfig = {
     { value: 'false', label: 'Other' },
   ] }],
   columns: [logo('logoUrl'), img('posterImage', 'Poster'), loc('title', 'Programme'), str('slug', 'Slug'), flag('isMajor', 'Major')],
-  /* The form edits and sends only name, short description, description, poster, logo,
-     external website URL and gallery. Everything else stored on a programme (slug,
-     cover/banner images, objectives, schedule, videos, downloads, link label, type,
+  /* The form edits and sends only name, URL slug, short description, description, poster,
+     logo, external website URL and gallery. Everything else stored on a programme
+     (cover/banner images, objectives, schedule, videos, downloads, link label, type,
      order) is left as it is; a new programme gets the model defaults (published, major,
-     order 0, slug from the name). The backend accepts the same fields, plus the list's
-     Published toggle. */
-  editable: ['title', 'tagline', 'overview', 'posterImage', 'logoUrl', 'externalUrl', 'gallery'],
+     order 0, slug from the name when left blank). The backend accepts the same fields,
+     plus the list's Published toggle. */
+  editable: ['title', 'slug', 'tagline', 'overview', 'posterImage', 'logoUrl', 'externalUrl', 'gallery'],
   modalSize: 'lg',
   blank: () => ({
     title: emptyLocalized(),
+    slug: '',
     tagline: emptyLocalized(),
     overview: emptyLocalized(),
     posterImage: '',
@@ -354,7 +355,17 @@ export const PROGRAMS: CollectionConfig = {
   }),
   fields: [
     { kind: 'heading', label: 'Programme information' },
-    { kind: 'localized', path: 'title', label: 'Programme name', required: true, onlyLang: 'ml' },
+    {
+      kind: 'localized',
+      path: 'title',
+      label: 'Programme name',
+      required: true,
+      hint: 'The English name is the heading on the programme’s own web page; Malayalam is used only when English is empty.',
+    },
+    {
+      ...slugField,
+      hint: 'The programme page address: /programs/<slug>. Lowercase letters, numbers and hyphens. Leave blank to generate it from the English name. Changing it breaks links that use the old address.',
+    },
     {
       kind: 'localized',
       path: 'tagline',
